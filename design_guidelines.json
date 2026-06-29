@@ -1,0 +1,74 @@
+{
+  "app_name": "CreatorHub AI",
+  "theme": "dark",
+  "archetype": "5 (Luxury) + 4 (Swiss Brutalist hybrid)",
+  "vibe": "Cinematic, $100M Silicon Valley startup, storytelling-driven, premium, moody, expensive",
+  "typography": {
+    "heading_font": "Outfit",
+    "body_font": "Manrope",
+    "description": "Outfit for striking, modern, premium headings with variable weights. Manrope for exceptionally clean, technical, yet geometric body copy.",
+    "hierarchy": {
+      "h1": "text-5xl sm:text-6xl+ tracking-tighter font-light",
+      "h2": "text-4xl sm:text-5xl tracking-tight font-light",
+      "h3": "text-2xl sm:text-3xl tracking-tight font-medium",
+      "body": "text-base leading-relaxed font-normal",
+      "labels": "text-xs uppercase tracking-[0.2em] font-bold"
+    }
+  },
+  "colors": {
+    "background": "#050505",
+    "surface": "#0A0A0A",
+    "surface_glass": "rgba(255, 255, 255, 0.03)",
+    "border": "rgba(255, 255, 255, 0.08)",
+    "primary_accent": "#F5A623",
+    "text_primary": "#FFFFFF",
+    "text_secondary": "#A1A1AA",
+    "rules": "Never use pure black. Use #050505 (deep obsidian). Accents are Electric Amber to evoke Hollywood lighting and premium energy. Avoid generic purple/teal. Use glassmorphism strictly with high blur (backdrop-blur-2xl) and 1px borders."
+  },
+  "layout_and_spacing": {
+    "spacing_scale": "Generous. Use p-8, p-12, p-16 for containers. Add breathing room.",
+    "bento_grid": "Mode A (Tetris) for Landing page. Mode B (Control Room) for Dashboard.",
+    "alignment": "Optical alignment. Left-align dense text. Asymmetry creates tension and interest."
+  },
+  "components": {
+    "buttons": "Flat surface or very subtle inner shadow, 1px border. Hover state must lift slightly (-translate-y-1) and increase brightness.",
+    "cards": "Cardless or very subtle 1px border with no shadow (since it's dark mode). Use glassmorphism where overlap happens.",
+    "navigation": "Sticky, backdrop-blur-2xl, border-b border-white/10. z-50.",
+    "forms": "Shadcn based. Dark inputs (bg-white/5), border-white/10, focus:ring-1 focus:ring-primary_accent."
+  },
+  "motion_and_interaction": {
+    "library": "Framer Motion",
+    "page_transitions": "Smooth fade in and slide up (opacity 0 to 1, y: 20 to 0).",
+    "scroll_effects": "Staggered reveal of bento grid items. Parallax on hero images.",
+    "hover_states": "Interactive elements must lighten on hover and use scale: 0.98 for click."
+  },
+  "media": {
+    "instructions": "Use these precise images. Do not use placeholders. Add dark gradient overlays (bg-black/50) to all hero images to ensure text contrast.",
+    "images": {
+      "hero_background": {
+        "url": "https://images.pexels.com/photos/5973794/pexels-photo-5973794.jpeg",
+        "description": "Cinematic gimbal camera in a studio. Apply bg-black/60 overlay."
+      },
+      "storytelling_section": {
+        "url": "https://images.unsplash.com/photo-1516035069371-29a1b244cc32",
+        "description": "Flat lay of cinematic camera for the 'Creator' mindset section."
+      },
+      "abstract_tech_texture": {
+        "url": "https://images.pexels.com/photos/18337643/pexels-photo-18337643.jpeg",
+        "description": "Neon geometric shapes for AI Generation feature card."
+      },
+      "dashboard_preview": {
+        "url": "https://images.unsplash.com/photo-1551288049-bebda4e38f71",
+        "description": "Dark mode dashboard mockup for landing page showcase."
+      },
+      "studio_lighting": {
+        "url": "https://images.unsplash.com/photo-1775615855990-3f52978d1152",
+        "description": "Creative glowing lightbulb for 'AI Ideas' or 'Script Generation' thumbnail."
+      }
+    }
+  },
+  "testing": {
+    "requirements": "All interactive elements MUST include data-testid attributes (kebab-case, role-based)."
+  },
+  "instructions_to_main_agent": "1. Install framer-motion, lucide-react. 2. Configure Tailwind for deep dark mode. 3. Build a highly animated landing page with a Netflix-style carousel and scrolling storytelling. 4. Implement a Notion-like sidebar dashboard for AI script and scene generation. 5. DO NOT use generic Shadcn designs out of the box; strip the Vercel look and apply the deep obsidian + amber cinematic theme. 6. Use Lucide icons. 7. Implement data-testid on everything."
+}

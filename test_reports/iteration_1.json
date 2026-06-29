@@ -1,0 +1,56 @@
+{
+  "summary": "End-to-end testing complete for CreatorHub.AI MVP. Backend: 18/19 pytest cases passing (1 failure due to EMERGENT_LLM_KEY budget cap on image generation, not a code bug). Frontend: all critical flows working — landing, signup, login, protected routes, new project, AI script (GPT-5.2), AI scenes (6 cards), ElevenLabs voiceover, voices catalog (9), templates (8), sidebar nav, logout.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {
+        "endpoint": "POST /api/projects/{id}/scene-image",
+        "issue": "Returns 500 'Budget has been exceeded! Current cost: 0.016415, Max budget: 0.001' from LiteLLM/OpenAI. The EMERGENT_LLM_KEY has a $0.001 budget cap which is below the cost of a single gpt-image-1 image (~$0.016). Endpoint implementation is correct; this is a key/budget configuration issue. The error is properly caught and propagated as 500 with a descriptive detail."
+      }
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [
+      {
+        "flow": "Scene image generation",
+        "issue": "Clicking 'Generate scene image' silently fails because backend returns 500 (budget exceeded). UI does show a toast via the API client error path, but image never renders. Root cause is backend budget, not frontend.",
+        "affected_selectors": ["[data-testid^=\"gen-scene-image-\"]"]
+      }
+    ],
+    "design_issues": [
+      {
+        "screen": "Dashboard sidebar",
+        "issues": [
+          "Sidebar nav labels differ slightly from PRD wording: PRD lists 'Voices/Brand/Actors/Exports' but UI renders 'Voice Library/Brand Assets/AI Actors/Video Exports'. data-testids therefore are nav-voice-library, nav-brand-assets, nav-ai-actors, nav-video-exports (not nav-voices/nav-brand). Pages themselves work correctly. Cosmetic only."
+        ]
+      }
+    ]
+  },
+  "test_report_links": [
+    "/app/backend/tests/backend_test.py",
+    "/app/test_reports/pytest/pytest_results.xml"
+  ],
+  "action_items": [
+    "Increase or remove the EMERGENT_LLM_KEY budget cap so gpt-image-1 calls succeed (current max $0.001, image cost ~$0.016). Alternatively, switch image model or document the limit.",
+    "Optionally rename sidebar labels to match PRD wording (Voices/Brand) OR update PRD to match current labels (Voice Library/Brand Assets) — purely cosmetic."
+  ],
+  "critical_code_review_comments": [
+    "server.py is ~496 lines — still manageable but approaching the 700-line threshold. Consider splitting into routers (auth, projects, ai, voices, templates) before adding more features.",
+    "EmailStr from pydantic rejects test TLDs like '.test' — keep using '.com' or '.io' for test emails (already handled in backend_test.py).",
+    "generate_script_ai / generate_scenes_ai do robust JSON extraction but rely on LLM compliance; consider adding a retry-with-stricter-prompt fallback if JSON parsing fails (currently raises 500).",
+    "scene_images is stored as a Python dict in MongoDB; pydantic ProjectOut declares it `dict` — fine, but the indices are stored as string keys ('0', '1'). Frontend should consume them as such (already does).",
+    "Frontend localStorage 'chai_token' is properly cleared on 401 via auth.jsx loadMe — good. No silent re-login attempts."
+  ],
+  "updated_files": [
+    "/app/backend/tests/backend_test.py",
+    "/app/backend/tests/__init__.py"
+  ],
+  "success_rate": {"backend": "94.7% (18/19)", "frontend": "100% of critical flows"},
+  "test_credentials": "demo@creatorhub.ai / creator123 (confirmed working). New signups also working.",
+  "seed_data_creation": "Tests create temporary users with email pattern test_user_<hex>@example.com and a 'TEST_Nova Headphones' / 'TEST_Aether Watch' project; backend_test.py cleans up its own project via DELETE. UI test left one demo-user project (auto-cleanup not implemented for UI tests).",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "All MVP flows verified end-to-end against the public preview URL. Only outstanding issue is the EMERGENT_LLM_KEY budget cap blocking image generation — once raised, re-run test_generate_scene_image in backend_test.py to confirm. Sidebar nav test-ids are nav-voice-library/nav-brand-assets/nav-ai-actors/nav-video-exports (not what the PRD's review_request listed). AI script + scenes + voiceover all reliably complete in <60s.",
+  "rca of the issue": "Scene-image 500: LiteLLM enforces a per-key max_budget of $0.001 on the EMERGENT_LLM_KEY. gpt-image-1 generation costs ~$0.016 per image which exceeds this immediately. Reproduction: POST /api/projects/{id}/scene-image with any valid prompt -> 500 with detail containing 'Budget has been exceeded'. Mitigation: increase max_budget on the LLM key in the Emergent dashboard, or contact platform admin to raise the cap for this key."
+}

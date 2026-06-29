@@ -1,0 +1,49 @@
+{
+  "summary": "Iteration 2: Tested Admin Panel, Sora 2 video kick-off, and FFmpeg export. Backend: 16/16 pytest cases PASS (admin auth, /admin/stats|users|projects|settings forbidden enforcement, Sora kick-off & status, FFmpeg export full flow with file served at /api/media/exports/*). Frontend: admin login → /admin overview with 5 stat cards (users=4, projects=1, scripts_generated=1, voiceovers_generated=1, exports_ready=0), settings page set/clear OpenAI key override (source toggles environment↔database), users/projects tables render, demo user blocked with admin-forbidden fallback, ProjectView shows all 5 tabs (Script/Scenes/Voice/Video/Export). Export tab correctly disables the export button until scene images exist.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {
+        "endpoint": "POST /api/projects/{id}/scene-video",
+        "issue": "Pydantic field `seconds` is declared `str` (line 152 of server.py) but the request body docstring suggests it accepts an int duration. UI sends string '4'/'8'/'12' so this works, but it is misleading and any test/dev that sends `seconds: 4` (int) gets a 422. Recommend changing to Literal['4','8','12'] or accept Union[int,str]."
+      }
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [
+      {
+        "screen": "Admin /admin/users",
+        "issues": ["When demo user has been viewed by admin, user table renders rows. In one run rows=0 was reported by Playwright due to a race (table loads asynchronously after auth). Adding a small data-testid='users-loading' / final list ready signal would make automated tests deterministic."]
+      }
+    ]
+  },
+  "test_report_links": [
+    "/app/backend/tests/test_admin_sora_export.py",
+    "/app/test_reports/pytest/iter2_results.xml"
+  ],
+  "action_items": [
+    "(minor) Change SceneVideoRequest.seconds from `str` to `Literal['4','8','12']` or `Union[int,str]` for clearer API contract.",
+    "(nice-to-have) Add `data-testid=\"key-source\"` to the AdminSettings page so automated tests can deterministically read whether the active OpenAI key is sourced from environment vs database (currently only a text node).",
+    "(nice-to-have) When admin/users or admin/projects lists are empty, render an explicit empty-state row with a stable data-testid for tests."
+  ],
+  "critical_code_review_comments": [
+    "server.py is now ~810 lines — exceeds the 700-line guideline. Strongly recommend splitting into routers/admin.py, routers/export.py, routers/video.py, routers/ai.py to keep maintainability.",
+    "_build_export does CPU-bound ffmpeg subprocess calls inside run_in_executor on the default thread pool. For multi-tenant scale this can starve FastAPI's threadpool — consider a dedicated executor or a queue (Celery/RQ).",
+    "Sora kick-off in /projects/{id}/scene-video uses async httpx but does not retry on transient 5xx from OpenAI. Acceptable for MVP but worth noting.",
+    "/api/admin/settings stores the OpenAI key in MongoDB as plaintext (`db.settings.openai_api_key`). For production this should be encrypted at rest (KMS/Fernet) or pulled from a secret manager.",
+    "get_openai_key() (referenced at line 434) is read on every Sora call — fine, but consider caching the active key in-memory for ~30s to avoid an extra Mongo round-trip per request.",
+    "Static mount `app.mount('/api/media', StaticFiles(...))` makes every export MP4 publicly readable by anyone who knows the project UUID. If exports may contain proprietary brand content this should be auth-gated via a signed URL or a /api/projects/{id}/download endpoint that streams the file with the user's JWT."
+  ],
+  "updated_files": [
+    "/app/backend/tests/test_admin_sora_export.py"
+  ],
+  "success_rate": {"backend": "100% (16/16)", "frontend": "100% of admin + project-tab flows"},
+  "test_credentials": "admin@creatorhub.ai / Admin@2026 (admin, auto-seeded). demo@creatorhub.ai / creator123 (non-admin).",
+  "seed_data_creation": "Test creates a TEST_Sora_Project under demo user (script + scenes + 2 scene images via gpt-image-1) then exercises full FFmpeg export which succeeds (~30s) and produces /api/media/exports/{id}.mp4 (video/mp4, >10KB). Cleanup deletes both TEST_ projects at end.",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "All iteration-2 features (admin panel + Sora 2 kick-off + FFmpeg export) verified end-to-end against the public preview URL. FFmpeg pipeline confirmed working — exported MP4 is served via static mount at /api/media/exports/*. OpenAI Sora API call returns a clean error path when the OpenAI account lacks Sora access (no 500 crash). Note: EMERGENT_LLM_KEY budget cap from iteration-1 appears to have been raised — scene-image generation now succeeds, which is what enabled the export test to complete.",
+  "rca of the issue": "None blocking. The minor `seconds: int vs str` Pydantic mismatch is the only concrete contract issue found and is easily fixed by widening the type or using a Literal."
+}
